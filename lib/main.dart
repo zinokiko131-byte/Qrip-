@@ -45,6 +45,9 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int selectedIndex = 0;
 
+  // النص الذي يكتبه المستخدم في البحث
+  String searchQuery = '';
+
   final List<Map<String, dynamic>> services = [
     {
       'name': 'صيدلية الشفاء',
@@ -149,7 +152,20 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(height: 20),
+
+        // البحث الموجود في الصفحة الرئيسية
         TextField(
+          onChanged: (value) {
+            setState(() {
+              searchQuery = value;
+            });
+          },
+          onSubmitted: (value) {
+            setState(() {
+              searchQuery = value;
+              selectedIndex = 1;
+            });
+          },
           decoration: InputDecoration(
             hintText: 'ماذا تبحث عنه؟',
             prefixIcon: const Icon(Icons.search),
@@ -160,7 +176,9 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ),
+
         const SizedBox(height: 24),
+
         const Text(
           'التصنيفات',
           style: TextStyle(
@@ -168,7 +186,9 @@ class _HomePageState extends State<HomePage> {
             fontWeight: FontWeight.bold,
           ),
         ),
+
         const SizedBox(height: 12),
+
         SizedBox(
           height: 100,
           child: ListView(
@@ -182,7 +202,9 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
+
         const SizedBox(height: 24),
+
         const Text(
           'أماكن قريبة منك',
           style: TextStyle(
@@ -190,7 +212,9 @@ class _HomePageState extends State<HomePage> {
             fontWeight: FontWeight.bold,
           ),
         ),
+
         const SizedBox(height: 10),
+
         ...services.map(_serviceCard),
       ],
     );
@@ -206,7 +230,10 @@ class _HomePageState extends State<HomePage> {
           children: [
             Icon(icon, size: 30),
             const SizedBox(height: 6),
-            Text(title, textAlign: TextAlign.center),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
@@ -243,11 +270,34 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildSearch() {
+    // تحويل البحث إلى حروف صغيرة للمقارنة
+    final query = searchQuery.trim().toLowerCase();
+
+    // البحث في الاسم والتصنيف
+    final results = query.isEmpty
+        ? <Map<String, dynamic>>[]
+        : services.where((service) {
+            final name = service['name'].toString().toLowerCase();
+            final category = service['category'].toString().toLowerCase();
+
+            return name.contains(query) || category.contains(query);
+          }).toList();
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           TextField(
+            controller: TextEditingController(text: searchQuery)
+              ..selection = TextSelection.fromPosition(
+                TextPosition(offset: searchQuery.length),
+              ),
+            textDirection: TextDirection.rtl,
+            onChanged: (value) {
+              setState(() {
+                searchQuery = value;
+              });
+            },
             decoration: InputDecoration(
               hintText: 'ابحث عن خدمة أو مكان...',
               prefixIcon: const Icon(Icons.search),
@@ -256,11 +306,38 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+
           const SizedBox(height: 20),
-          const Text(
-            'ابحث عن الأماكن والخدمات القريبة منك',
-            style: TextStyle(fontSize: 18),
-          ),
+
+          if (query.isEmpty)
+            const Text(
+              'اكتب اسم المكان أو نوع الخدمة',
+              style: TextStyle(fontSize: 18),
+              textAlign: TextAlign.center,
+            )
+          else if (results.isEmpty)
+            const Column(
+              children: [
+                Icon(
+                  Icons.search_off,
+                  size: 60,
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'لا توجد نتائج',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            )
+          else
+            Expanded(
+              child: ListView(
+                children: results.map(_serviceCard).toList(),
+              ),
+            ),
         ],
       ),
     );
